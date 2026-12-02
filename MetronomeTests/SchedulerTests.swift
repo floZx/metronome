@@ -135,6 +135,7 @@ final class ModelTests: XCTestCase {
         settings.bpm = 80
         settings.setTempoUnit(.eighth)
         XCTAssertEqual(settings.bpm, 240)
+        XCTAssertEqual(settings.beatTempo(settings.bpm), 80)
         XCTAssertEqual(settings.schedulerConfig.beatLength, 1)
     }
 

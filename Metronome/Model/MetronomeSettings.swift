@@ -33,6 +33,9 @@ struct MetronomeSettings: Codable, Equatable, Sendable {
     /// Length of one beat block (the written unit, ♪ in 6/8) in tempo beats: 1/3 in 6/8 counted in ♩.
     var beatLength: Double { 4 / Double(max(beatUnit, 1)) / tempoUnit.quarters }
 
+    /// Tempo of the meter's felt beat (♩. in 6/8), for its Italian marking: ♪ = 240 in 6/8 is an Andante.
+    func beatTempo(_ bpm: Double) -> Double { bpm * tempoUnit.quarters / timeSignature.defaultTempoUnit.quarters }
+
     /// The same tempo counted in quarter notes, as scores (MusicXML, Guitar Pro) give it.
     var quarterNoteTempo: Double { bpm * tempoUnit.quarters }
 

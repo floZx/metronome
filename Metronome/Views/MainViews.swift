@@ -335,7 +335,7 @@ struct TempoDial: View {
                         .font(.system(size: size * 0.042, weight: .bold))
                         .tracking(4)
                         .foregroundStyle(theme.color)
-                    Text(Tempo.marking(for: bpm))
+                    Text(Tempo.marking(for: metronome.settings.beatTempo(bpm)))
                         .font(.system(size: size * 0.05, weight: .regular, design: .serif))
                         .italic()
                         .foregroundStyle(Palette.secondaryText)
@@ -348,7 +348,7 @@ struct TempoDial: View {
             .gesture(dragGesture(center: CGPoint(x: geo.size.width / 2, y: geo.size.height / 2), size: size))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tempo")
-            .accessibilityValue("\(Int(bpm.rounded())) à la \(metronome.settings.tempoUnit.label.lowercased()), \(Tempo.marking(for: bpm))")
+            .accessibilityValue("\(Int(bpm.rounded())) à la \(metronome.settings.tempoUnit.label.lowercased()), \(Tempo.marking(for: metronome.settings.beatTempo(bpm)))")
             .accessibilityAdjustableAction { direction in
                 metronome.nudge(direction == .increment ? 1 : -1)
             }
