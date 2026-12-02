@@ -3,8 +3,6 @@ import Foundation
 /// Parameters the audio thread needs to place clicks.
 struct SchedulerConfig: Equatable, Sendable {
     var bpm: Double = 120
-    /// Length of one beat block in tempo beats: 1/3 for the eighths of a 6/8 counted in dotted quarters.
-    var beatLength: Double = 1
     var accents: [AccentLevel] = [.accent, .normal, .normal, .normal]
     var pulseOffsets: [Double] = [0]
     var subdivisionGain: Float = 0.6
@@ -60,7 +58,7 @@ struct TickScheduler {
         self.sampleRate = sampleRate
         self.config = config
         self.effectiveBPM = Tempo.clamp(config.bpm)
-        self.beatDuration = sampleRate * 60 / Tempo.clamp(config.bpm) * config.beatLength
+        self.beatDuration = sampleRate * 60 / Tempo.clamp(config.bpm)
     }
 
     mutating func reset() {
@@ -71,7 +69,7 @@ struct TickScheduler {
         beat = 0
         pulse = 0
         effectiveBPM = Tempo.clamp(config.bpm)
-        beatDuration = sampleRate * 60 / effectiveBPM * config.beatLength
+        beatDuration = sampleRate * 60 / effectiveBPM
     }
 
     /// Emits every tick falling in `[frame, frame + count)` then advances `frame`.
@@ -82,7 +80,7 @@ struct TickScheduler {
             guard tickFrame < end else { break }
             if pulse == 0 {
                 // A beat starts now: its length follows the tempo in force at this moment.
-                beatDuration = sampleRate * 60 / effectiveBPM * config.beatLength
+                beatDuration = sampleRate * 60 / effectiveBPM
             }
             onTick(makeEvent(at: tickFrame))
             step()

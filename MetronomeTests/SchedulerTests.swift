@@ -74,13 +74,15 @@ final class SchedulerTests: XCTestCase {
         XCTAssertEqual(events.map(\.frame), [0, 1_000, 1_500, 2_000])
     }
 
-    func testSixEightCountedInDottedQuarters() {
-        // 6/8 at dotted quarter = 60: six eighths per bar, a bar lasts two beats (2 s), each eighth a third of a beat.
-        var config = SchedulerConfig(bpm: 60, accents: TimeSignature(beats: 6, unit: 8).defaultAccents)
-        config.beatLength = 1.0 / 3
-        let events = ticks(config, seconds: 2.1)
+    func testSixEightPlaysTwoBeatsInTriplets() {
+        // 6/8 at ♩. = 60, like a Korg set to 2 beats with triplets: a bar lasts 2 s, six evenly spaced eighths.
+        var settings = MetronomeSettings()
+        settings.setTimeSignature(TimeSignature(beats: 6, unit: 8))
+        settings.bpm = 60
+        let events = ticks(settings.schedulerConfig, seconds: 2.1)
         XCTAssertEqual(events.map(\.frame), [0, 16_000, 32_000, 48_000, 64_000, 80_000, 96_000])
-        XCTAssertEqual(events.map(\.beat), [0, 1, 2, 3, 4, 5, 0])
+        XCTAssertEqual(events.map(\.beat), [0, 0, 0, 1, 1, 1, 0])
+        XCTAssertEqual(events.map(\.pulse), [0, 1, 2, 0, 1, 2, 0])
     }
 }
 
@@ -120,23 +122,62 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(TimeSignature(beats: 6, unit: 4).defaultTempoUnit, .dottedHalf)
     }
 
-    func testSixEightSchedulesEighthsAgainstDottedQuarter() {
+    func testCompoundMetersAreBeatsWithTriplets() {
         var settings = MetronomeSettings()
         settings.setTimeSignature(TimeSignature(beats: 6, unit: 8))
-        XCTAssertEqual(settings.tempoUnit, .dottedQuarter)
-        XCTAssertEqual(settings.schedulerConfig.beatLength, 1.0 / 3, accuracy: 1e-9)
+        XCTAssertEqual(settings.blockCount, 2)
+        XCTAssertEqual(settings.subdivision, .triplets)
+        XCTAssertEqual(settings.accents, [.accent, .normal])
+        settings.setTimeSignature(TimeSignature(beats: 12, unit: 8))
+        XCTAssertEqual(settings.blockCount, 4)
+        XCTAssertEqual(settings.subdivision, .triplets)
+        // Back to a simple meter: no more triplets.
         settings.setTimeSignature(TimeSignature(beats: 4, unit: 4))
-        XCTAssertEqual(settings.schedulerConfig.beatLength, 1)
+        XCTAssertEqual(settings.blockCount, 4)
+        XCTAssertEqual(settings.subdivision, .quarter)
     }
 
-    func testChangingTempoUnitKeepsTheSpeed() {
+    func testSimpleMeterKeepsTheChosenSubdivision() {
+        var settings = MetronomeSettings()
+        settings.subdivision = .sixteenths
+        settings.setTimeSignature(TimeSignature(beats: 3, unit: 4))
+        XCTAssertEqual(settings.subdivision, .sixteenths)
+    }
+
+    func testEighthMetersCountEveryEighth() {
+        var settings = MetronomeSettings()
+        settings.setTimeSignature(TimeSignature(beats: 7, unit: 8))
+        XCTAssertEqual(settings.blockCount, 7)
+        XCTAssertEqual(settings.subdivision, .quarter)
+        XCTAssertEqual(settings.accents, TimeSignature(beats: 7, unit: 8).defaultAccents)
+        XCTAssertEqual(TimeSignature(beats: 7, unit: 8).tempoUnitChoices, [.eighth])
+    }
+
+    func testCountingSixEightInEighthsShowsSixBeats() {
         var settings = MetronomeSettings()
         settings.setTimeSignature(TimeSignature(beats: 6, unit: 8))
         settings.bpm = 80
         settings.setTempoUnit(.eighth)
         XCTAssertEqual(settings.bpm, 240)
+        XCTAssertEqual(settings.blockCount, 6)
+        XCTAssertEqual(settings.subdivision, .quarter)
+        XCTAssertEqual(settings.accents, [.accent, .soft, .soft, .normal, .soft, .soft])
         XCTAssertEqual(settings.beatTempo(settings.bpm), 80)
-        XCTAssertEqual(settings.schedulerConfig.beatLength, 1)
+        settings.setTempoUnit(.dottedQuarter)
+        XCTAssertEqual(settings.bpm, 80)
+        XCTAssertEqual(settings.blockCount, 2)
+        XCTAssertEqual(settings.subdivision, .triplets)
+    }
+
+    func testBeatStepperAddsWholeBeats() {
+        var settings = MetronomeSettings()
+        settings.setTimeSignature(TimeSignature(beats: 6, unit: 8))
+        settings.setBeats(3)
+        XCTAssertEqual(settings.timeSignature, TimeSignature(beats: 9, unit: 8))
+        XCTAssertEqual(settings.accents.count, 3)
+        settings.setTimeSignature(TimeSignature(beats: 4, unit: 4))
+        settings.setBeats(5)
+        XCTAssertEqual(settings.timeSignature, TimeSignature(beats: 5, unit: 4))
     }
 
     func testQuarterNoteTempoConversion() {
@@ -147,13 +188,17 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(settings.quarterNoteTempo, 120, accuracy: 1e-9)
     }
 
-    func testSettingsSavedBeforeTempoUnitsStillLoad() throws {
+    func testOldSixEightSettingsGetOneAccentPerBeat() throws {
+        // Saved before beats followed the felt pulse: six accents, no tempo unit.
         var old = try JSONSerialization.jsonObject(with: JSONEncoder().encode(MetronomeSettings())) as! [String: Any]
         old.removeValue(forKey: "tempoUnitChoice")
         old["beatsPerBar"] = 6
         old["beatUnit"] = 8
+        old["accents"] = [3, 1, 1, 2, 1, 1]
         let settings = try JSONDecoder().decode(MetronomeSettings.self, from: JSONSerialization.data(withJSONObject: old))
         XCTAssertEqual(settings.tempoUnit, .dottedQuarter)
+        XCTAssertEqual(settings.accents, [.accent, .normal])
+        XCTAssertEqual(settings.subdivision, .triplets)
     }
 
     func testTempoMarking() {

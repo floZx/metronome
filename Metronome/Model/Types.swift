@@ -63,6 +63,19 @@ enum Subdivision: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The beat divided evenly in `count`: triplets for 3.
+    init?(evenPulses count: Int) {
+        switch count {
+        case 1: self = .quarter
+        case 2: self = .eighths
+        case 3: self = .triplets
+        case 4: self = .sixteenths
+        case 5: self = .quintuplets
+        case 6: self = .sextuplets
+        default: return nil
+        }
+    }
+
     var glyph: String {
         switch self {
         case .quarter: "♩"
@@ -79,15 +92,15 @@ enum Subdivision: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .quarter: "Noires"
-        case .eighths: "Croches"
-        case .triplets: "Triolets"
-        case .sixteenths: "Doubles"
+        case .quarter: "Aucune"
+        case .eighths: "En 2"
+        case .triplets: "En 3"
+        case .sixteenths: "En 4"
         case .swing: "Swing"
         case .gallop: "Galop"
         case .reverseGallop: "Galop inv."
-        case .quintuplets: "Quintolets"
-        case .sextuplets: "Sextolets"
+        case .quintuplets: "En 5"
+        case .sextuplets: "En 6"
         }
     }
 }
@@ -144,12 +157,27 @@ struct TimeSignature: Hashable, Sendable {
         return TempoUnit(quarters: isCompound ? plain * 3 : plain) ?? TempoUnit(quarters: plain) ?? .quarter
     }
 
-    /// Tempo units offered for this meter, the default first.
+    /// Length of the bar in quarter notes (3 in 6/8).
+    var quarters: Double { Double(beats) * 4 / Double(max(unit, 1)) }
+
+    /// Beats in a bar when each lasts `tempoUnit`: 2 for 6/8 in ♩., `nil` when they don't fill it (7/8 in ♩).
+    func beatCount(in tempoUnit: TempoUnit) -> Int? {
+        let count = quarters / tempoUnit.quarters
+        guard count >= 1, abs(count - count.rounded()) < 1e-9 else { return nil }
+        // A beat must hold a whole number of written units (no ♩. beat in 3/4).
+        let units = tempoUnit.quarters / (4 / Double(max(unit, 1)))
+        guard abs(units - units.rounded()) < 1e-9 else { return nil }
+        return Int(count.rounded())
+    }
+
+    /// Notes a beat can last in this meter, the default first: ♩. or ♪ in 6/8, ♪ alone in 7/8.
     var tempoUnitChoices: [TempoUnit] {
         let plain = 4 / Double(unit)
         var choices = [defaultTempoUnit]
         for quarters in [plain, plain * 2, plain * 3] {
-            if let choice = TempoUnit(quarters: quarters), !choices.contains(choice) { choices.append(choice) }
+            if let choice = TempoUnit(quarters: quarters), !choices.contains(choice), beatCount(in: choice) != nil {
+                choices.append(choice)
+            }
         }
         return choices
     }

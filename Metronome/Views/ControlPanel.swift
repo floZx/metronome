@@ -114,12 +114,14 @@ private struct RhythmSection: View {
                 }
             }
             ValueStepper(title: "Temps par mesure",
-                         intValue: Binding(get: { metronome.settings.beatsPerBar }, set: { metronome.setBeats($0) }),
+                         intValue: Binding(get: { metronome.settings.blockCount }, set: { metronome.setBeats($0) }),
                          range: 1...16)
             HStack {
                 Text("Unité").foregroundStyle(.white.opacity(0.85))
                 Spacer()
-                Picker("Unité", selection: $metronome.settings.beatUnit) {
+                Picker("Unité", selection: Binding(get: { metronome.settings.beatUnit }, set: {
+                    metronome.setTimeSignature(TimeSignature(beats: metronome.settings.beatsPerBar, unit: $0))
+                })) {
                     ForEach(TimeSignature.units, id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.segmented)
@@ -129,9 +131,9 @@ private struct RhythmSection: View {
             let choices = metronome.settings.timeSignature.tempoUnitChoices
             if choices.count > 1 {
                 HStack {
-                    Text("Tempo compté à la").foregroundStyle(.white.opacity(0.85))
+                    Text("Un temps dure").foregroundStyle(.white.opacity(0.85))
                     Spacer()
-                    Picker("Tempo compté à la", selection: Binding(get: { metronome.settings.tempoUnit },
+                    Picker("Un temps dure", selection: Binding(get: { metronome.settings.tempoUnit },
                                                                   set: { metronome.setTempoUnit($0) })) {
                         ForEach(choices) { Text($0.glyph).tag($0) }
                     }
