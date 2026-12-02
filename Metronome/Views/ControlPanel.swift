@@ -126,6 +126,20 @@ private struct RhythmSection: View {
                 .labelsHidden()
                 .frame(width: 180)
             }
+            let choices = metronome.settings.timeSignature.tempoUnitChoices
+            if choices.count > 1 {
+                HStack {
+                    Text("Tempo compté à la").foregroundStyle(.white.opacity(0.85))
+                    Spacer()
+                    Picker("Tempo compté à la", selection: Binding(get: { metronome.settings.tempoUnit },
+                                                                  set: { metronome.setTempoUnit($0) })) {
+                        ForEach(choices) { Text($0.glyph).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 180)
+                }
+            }
         }
 
         Card(title: "Accents", subtitle: "Touchez un temps pour passer de accent → normal → faible → muet.") {

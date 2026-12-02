@@ -190,6 +190,8 @@ final class MetronomeController {
 
     func setTimeSignature(_ signature: TimeSignature) { settings.setTimeSignature(signature) }
 
+    func setTempoUnit(_ unit: TempoUnit) { settings.setTempoUnit(unit) }
+
     func resetAccents() { settings.accents = settings.timeSignature.defaultAccents }
 
     // MARK: - Presets

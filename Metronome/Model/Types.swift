@@ -136,6 +136,24 @@ struct TimeSignature: Hashable, Sendable {
 
     var label: String { "\(beats)/\(unit)" }
 
+    /// The note the tempo counts. Compound meters (6/8, 9/8, 12/8, 6/4…) are felt in dotted notes, three of the
+    /// written unit to the beat; the others count their written unit (♪ in 3/8 or 7/8, ♩ in 4/4).
+    var defaultTempoUnit: TempoUnit {
+        let plain = 4 / Double(unit)
+        let isCompound = beats > 3 && beats % 3 == 0
+        return TempoUnit(quarters: isCompound ? plain * 3 : plain) ?? TempoUnit(quarters: plain) ?? .quarter
+    }
+
+    /// Tempo units offered for this meter, the default first.
+    var tempoUnitChoices: [TempoUnit] {
+        let plain = 4 / Double(unit)
+        var choices = [defaultTempoUnit]
+        for quarters in [plain, plain * 2, plain * 3] {
+            if let choice = TempoUnit(quarters: quarters), !choices.contains(choice) { choices.append(choice) }
+        }
+        return choices
+    }
+
     /// Musically sensible default accents: downbeat accented, and in compound / odd
     /// eighth-note meters the group starts are normal and the others soft.
     var defaultAccents: [AccentLevel] {
@@ -155,6 +173,55 @@ struct TimeSignature: Hashable, Sendable {
         }
         accents[0] = .accent
         return accents
+    }
+}
+
+/// The note value a tempo counts, as in « ♩. = 80 ».
+enum TempoUnit: String, Codable, CaseIterable, Identifiable, Sendable {
+    case sixteenth, eighth, dottedEighth, quarter, dottedQuarter, half, dottedHalf
+
+    var id: String { rawValue }
+
+    /// Length in quarter notes.
+    var quarters: Double {
+        switch self {
+        case .sixteenth: 0.25
+        case .eighth: 0.5
+        case .dottedEighth: 0.75
+        case .quarter: 1
+        case .dottedQuarter: 1.5
+        case .half: 2
+        case .dottedHalf: 3
+        }
+    }
+
+    init?(quarters: Double) {
+        guard let unit = Self.allCases.first(where: { abs($0.quarters - quarters) < 1e-9 }) else { return nil }
+        self = unit
+    }
+
+    var glyph: String {
+        switch self {
+        case .sixteenth: "𝅘𝅥𝅯"
+        case .eighth: "♪"
+        case .dottedEighth: "♪."
+        case .quarter: "♩"
+        case .dottedQuarter: "♩."
+        case .half: "𝅗𝅥"
+        case .dottedHalf: "𝅗𝅥."
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .sixteenth: "Double croche"
+        case .eighth: "Croche"
+        case .dottedEighth: "Croche pointée"
+        case .quarter: "Noire"
+        case .dottedQuarter: "Noire pointée"
+        case .half: "Blanche"
+        case .dottedHalf: "Blanche pointée"
+        }
     }
 }
 

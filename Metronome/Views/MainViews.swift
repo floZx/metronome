@@ -331,7 +331,7 @@ struct TempoDial: View {
                         .animation(.snappy(duration: 0.2), value: Int(bpm.rounded()))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    Text("BPM")
+                    Text("\(metronome.settings.tempoUnit.glyph)  BPM")
                         .font(.system(size: size * 0.042, weight: .bold))
                         .tracking(4)
                         .foregroundStyle(theme.color)
@@ -348,7 +348,7 @@ struct TempoDial: View {
             .gesture(dragGesture(center: CGPoint(x: geo.size.width / 2, y: geo.size.height / 2), size: size))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Tempo")
-            .accessibilityValue("\(Int(bpm.rounded())) battements par minute, \(Tempo.marking(for: bpm))")
+            .accessibilityValue("\(Int(bpm.rounded())) à la \(metronome.settings.tempoUnit.label.lowercased()), \(Tempo.marking(for: bpm))")
             .accessibilityAdjustableAction { direction in
                 metronome.nudge(direction == .increment ? 1 : -1)
             }

@@ -16,6 +16,8 @@ struct MetronomeSettings: Codable, Equatable, Sendable {
     var bpm: Double = 120
     var beatsPerBar = 4
     var beatUnit = 4
+    /// The note `bpm` counts, when chosen by hand; `nil` follows the meter (`TimeSignature.defaultTempoUnit`).
+    var tempoUnitChoice: TempoUnit?
     var accents: [AccentLevel] = [.accent, .normal, .normal, .normal]
     var subdivision: Subdivision = .quarter
     var swing: Double = 0.66
@@ -25,9 +27,31 @@ struct MetronomeSettings: Codable, Equatable, Sendable {
 
     var timeSignature: TimeSignature { TimeSignature(beats: beatsPerBar, unit: beatUnit) }
 
+    /// The note `bpm` counts: ♩. in 6/8, so « 80 » there means 80 dotted quarters (240 eighths) a minute.
+    var tempoUnit: TempoUnit { tempoUnitChoice ?? timeSignature.defaultTempoUnit }
+
+    /// Length of one beat block (the written unit, ♪ in 6/8) in tempo beats: 1/3 in 6/8 counted in ♩.
+    var beatLength: Double { 4 / Double(max(beatUnit, 1)) / tempoUnit.quarters }
+
+    /// The same tempo counted in quarter notes, as scores (MusicXML, Guitar Pro) give it.
+    var quarterNoteTempo: Double { bpm * tempoUnit.quarters }
+
+    mutating func setQuarterNoteTempo(_ quarters: Double) {
+        bpm = Tempo.clamp((quarters / tempoUnit.quarters).rounded())
+    }
+
+    /// Counts the tempo in another note, keeping the speed: 6/8 at ♩. = 80 becomes ♪ = 240.
+    mutating func setTempoUnit(_ unit: TempoUnit) {
+        guard unit != tempoUnit else { return }
+        bpm = Tempo.clamp((bpm * tempoUnit.quarters / unit.quarters).rounded())
+        tempoUnitChoice = unit == timeSignature.defaultTempoUnit ? nil : unit
+    }
+
+    /// Changes the meter. The tempo number is kept and counts the new meter's beat (♩ in 4/4, ♩. in 6/8).
     mutating func setTimeSignature(_ signature: TimeSignature) {
         beatsPerBar = signature.beats
         beatUnit = signature.unit
+        tempoUnitChoice = nil
         accents = signature.defaultAccents
     }
 
@@ -46,6 +70,7 @@ struct MetronomeSettings: Codable, Equatable, Sendable {
     var schedulerConfig: SchedulerConfig {
         SchedulerConfig(
             bpm: bpm,
+            beatLength: beatLength,
             accents: accents,
             pulseOffsets: subdivision.pulseOffsets(swing: swing),
             subdivisionGain: Float(subdivisionVolume),
@@ -60,7 +85,7 @@ struct MetronomeSettings: Codable, Equatable, Sendable {
     }
 
     var summary: String {
-        "\(Int(bpm.rounded())) BPM · \(timeSignature.label) · \(subdivision.label) · \(sound.label)"
+        "\(tempoUnit.glyph) = \(Int(bpm.rounded())) · \(timeSignature.label) · \(subdivision.label) · \(sound.label)"
     }
 }
 
