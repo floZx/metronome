@@ -23,20 +23,22 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/mac-rythme.png" width="820" alt="Métronome sur Mac">
+  <img src="docs/screenshots/mac-rythme.png" width="820" alt="Métronome sur Mac, en 6/8">
 </p>
 
 ## Fonctionnalités
 
 **Tempo**
 - 20 à 400 BPM : cadran rotatif (tourner pour régler, toucher pour démarrer), boutons ± avec répétition, **tap tempo**
-- Indication italienne en direct (Adagio, Andante, Allegro, Presto…)
+- Indication italienne en direct (Adagio, Andante, Allegro, Presto…), d'après le temps ressenti
 
 **Rythme**
-- Signatures de 2/4 à 12/8, de 1 à 16 temps par mesure, unités 2/4/8/16
+- Comme sur un métronome Korg : **un bloc par temps compté**, le tempo compte ces temps et la subdivision découpe chacun
+- Signatures de 2/4 à 12/8 : 6/8 = 2 temps à la noire pointée en triolets, 12/8 = 4 temps en triolets, 7/8 = 7 croches ; « Un temps dure » ♩. ou ♪ pour compter un 6/8 lent en 6
+- De 1 à 16 temps par mesure, unités 2/4/8/16, note du tempo affichée (♩, ♩., ♪…)
 - **Accents par temps** : touchez une barre pour passer de accent → normal → faible → muet
 - Accents par défaut intelligents pour les mesures composées et impaires (6/8, 7/8 en 2+2+3, 5/8 en 3+2…)
-- **Subdivisions** : croches, triolets, doubles, swing réglable (50–80 %), galop, galop inversé, quintolets, sextolets — avec volume indépendant
+- **Subdivisions** de chaque temps : en 2, en 3, en 4, en 5, en 6, swing réglable (50–80 %), galop, galop inversé — avec volume indépendant
 
 **Son**
 - 7 timbres synthétisés : clic, wood-block, claves, bip, cloche, charleston, batterie
